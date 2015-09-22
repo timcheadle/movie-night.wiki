@@ -194,8 +194,8 @@ Let's just loop through our events and display relevant information about them i
 
 Now your tests should all pass!
 
-## Creating Events
+## Creating an Event
 
-## Updating Events
+## Updating an Event
 
-## Deleting Events
+## Deleting an Event
