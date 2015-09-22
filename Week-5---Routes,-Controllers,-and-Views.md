@@ -53,9 +53,14 @@ class EventsTest < ActionDispatch::IntegrationTest
     february = events(:february)
 
     visit events_path
+
     assert page.has_content?('Events')
+
     assert page.has_content?(january.location)
+    assert page.has_content?(january.occurs_at)
+
     assert page.has_content?(february.location)
+    assert page.has_content?(february.occurs_at)
   end
 end
 ```
@@ -186,3 +191,5 @@ Let's just loop through our events and display relevant information about them i
   </tbody>
 </table>
 ```
+
+Now your tests should all pass!
