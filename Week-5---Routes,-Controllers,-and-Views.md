@@ -92,3 +92,97 @@ Notice how these routes correspond with the HTTP verbs we learned in Week 1. Rou
 
 Read more about routes: http://guides.rubyonrails.org/routing.html
 
+## Controllers
+
+Now our test fails because it can't find the `EventsController`:
+
+```
+ActionController::RoutingError: uninitialized constant EventsController
+```
+
+This just means we need to build one. We could use a scaffold, but we're here to learn how these things work! Instead we can just generate the controller by itself. When you generate a controller, you can also tell it which actions you want to support. In this case, we want all of the actions provided by our route above.
+
+**Note:** We use the `--skip-routes` option, as we already defined our route above.
+
+```
+$ rails g controller Events index show new edit create update destroy --skip-routes
+      create  app/controllers/events_controller.rb
+      invoke  erb
+      create    app/views/events
+      create    app/views/events/index.html.erb
+      create    app/views/events/show.html.erb
+      create    app/views/events/new.html.erb
+      create    app/views/events/edit.html.erb
+      create    app/views/events/create.html.erb
+      create    app/views/events/update.html.erb
+      create    app/views/events/destroy.html.erb
+      invoke  test_unit
+      create    test/controllers/events_controller_test.rb
+      invoke  helper
+      create    app/helpers/events_helper.rb
+      invoke    test_unit
+      invoke  assets
+      invoke    coffee
+      create      app/assets/javascripts/events.coffee
+      invoke    scss
+      create      app/assets/stylesheets/events.scss
+```
+
+Wow, that's a lot of files. It generated our controller, related views, a test for the controller itself, a helper file, a coffeescript, and a stylesheet.
+
+Let's look inside our controller in `app/controllers/events_controller.rb` and add the `index` action:
+
+```
+class EventsController < ApplicationController
+  def index
+    @events = Event.all
+  end
+
+  def show
+  end
+
+  def new
+  end
+
+  def edit
+  end
+
+  def create
+  end
+
+  def update
+  end
+
+  def destroy
+  end
+end
+```
+
+This simple controller action grabs every `Event` object from our database and passes it along to the view as the `@events` variable.
+
+## Views
+
+For now, we're going to implement some really simple views without much style. (That's another class.)
+
+Let's just loop through our events and display relevant information about them in `app/views/events/index.html.erb`:
+
+```
+<h1>Events</h1>
+
+<table>
+  <thead>
+    <tr>
+      <th>Location</th>
+      <th>Date/Time</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @events.each do |event| %>
+      <tr>
+        <th><%= event.location %></th>
+        <th><%= event.occurs_at %></th>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+```
