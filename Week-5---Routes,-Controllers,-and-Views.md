@@ -184,8 +184,8 @@ Let's just loop through our events and display relevant information about them i
   <tbody>
     <% @events.each do |event| %>
       <tr>
-        <th><%= event.location %></th>
-        <th><%= event.occurs_at %></th>
+        <td><%= event.location %></td>
+        <td><%= event.occurs_at %></td>
       </tr>
     <% end %>
   </tbody>
