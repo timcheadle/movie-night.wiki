@@ -1,5 +1,3 @@
-# Week 5
-
 This week we're covering routes, controllers, and views. We've already built a basic data model and associated tests, so it's time to construct an application on top of that.
 
 ## Development Goal
@@ -44,6 +42,8 @@ $ rails g integration_test events
 
 Next, we write a simple test to make sure the user can list all of the events (and any associated info). To make this work, we load fixture data for Events, visit the right path, and then assert that the page has the content we're looking for.
 
+`test/integration/event_test.rb`:
+
 ```
 require 'test_helper'
 
@@ -68,6 +68,8 @@ end
 ## Routes
 
 The tests fail because `events_path` doesn't exist. Of course it doesn't, because we never defined a route. Once you define a route in `config/routes.rb`, Rails provides the `events_path` method.
+
+`config/routes.rb`:
 
 ```
 Rails.application.routes.draw do
@@ -194,7 +196,65 @@ Let's just loop through our events and display relevant information about them i
 
 Now your tests should all pass!
 
+## Showing an Event
+
+### Test
+
+Let's write a test to make sure events show as we expect.
+
+`test/integration/event_test.rb`:
+
+```
+  test 'Can show an individual event' do
+    january = events(:january)
+
+    visit events_path
+
+    click_link january.location
+
+    assert has_content?('Event')
+
+    assert page.has_content?(january.location)
+    assert page.has_content?(january.occurs_at)
+  end
+```
+
+Now, our test fails because we don't have a controller action or views defined for `show`. 
+
+### Controller
+
+Let's start with the controller.
+
+When someone requests an Event, they're going to a url like `/events/2`, which just means to return the Event with `id == 2`. This comes into your controller via the `params[]` hash, so we need to look up the correct Event.
+
+`app/controllers/events_controller.rb` :
+
+```
+  def show
+    @event = Event.find(params[:id])
+  end
+```
+
+### View
+
+Now our test fails because we don't have a view defined. Let's add the following simple HTML into our `show` view.
+
+`app/views/events/show.html.erb`:
+
+```
+<h1>Event</h1>
+
+<p><strong>Location:</strong> <%= @event.location %></p>
+<p><strong>Date/Time:</strong> <%= @event.occurs_at %></p>
+
+<%= link_to 'Back to all Events', events_path %>
+```
+
+Your tests should all pass now!
+
 ## Creating an Event
+
+First, let's write a test to make sure we can create events.
 
 ## Updating an Event
 
