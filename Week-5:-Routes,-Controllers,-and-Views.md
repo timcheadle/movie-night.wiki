@@ -252,10 +252,6 @@ Now our test fails because we don't have a view defined. Let's add the following
 
 Your tests should all pass now!
 
----
-
-# Homework
-
 ## Creating an Event
 
 First, let's write a test to make sure we can create events. This involves visiting the events index, clicking a link to create an event, filling out a form, and checking if the resulting page shows the content we just submitted. Cool, right?
@@ -318,6 +314,12 @@ Next, our `create` event will take input from the form and try to save it to a n
 ```
 
 Now you should have passing tests. Try it yourself by running `rails s`!
+
+---
+
+# Homework
+
+Your homework is to wrap up the UI actions for `Event`, meaning we can update and delete them too.
 
 ## Updating an Event
 
