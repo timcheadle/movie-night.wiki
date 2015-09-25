@@ -254,7 +254,66 @@ Your tests should all pass now!
 
 ## Creating an Event
 
-First, let's write a test to make sure we can create events.
+First, let's write a test to make sure we can create events. This involves visiting the events index, clicking a link to create an event, filling out a form, and checking if the resulting page shows the content we just submitted. Cool, right?
+
+`test/integration/event_test.rb`:
+
+```
+  test 'Can create events' do
+    event_time = 10.days.from_now
+
+    visit events_path
+
+    click_link('Create Event')
+
+    fill_in 'Location', with: 'Industry'
+    fill_in 'Date/Time', with: event_time
+
+    click_button 'Create Event'
+
+    assert page.has_content?('Industry')
+    assert page.has_content?(event_time)
+  end
+```
+
+Next, we need to write the controller actions that make this happen. To create an event, a user needs to do two things:
+
+1. `GET` the Event's `new` form page
+2. `POST` the form to the Event's `create' action
+
+Here's what our controller looks like for `new`. Notice that it's creating a new `Event` object to pass to the form view, but isn't saving it to the database yet. This is so the form knows how to render itself (more on that in another class):
+
+`app/controllers/events_controller.rb`:
+
+```
+  def new
+    @event = Event.new
+  end
+```
+
+Next, our `create` event will take input from the form and try to save it to a new `Event` object. In order to do this, it will need to access the `params` hash. Due to security concerns, we have to use Rails' "strong parameters" whitelisting to tell our controller which parameters to access. We get around this by not only defining our `create` action, but by defining a private method to filter the `params` list.
+
+`app/controllers/events_controller.rb`:
+
+```
+  def create
+    @event = Event.new(event_params)
+
+    if @event.save
+      redirect_to @event, notice: 'Event created successfully'
+    else
+      render :new
+    end
+  end
+
+  private
+  
+    def event_params
+      params.require(:event).permit(:location, :occurs_at)
+    end
+```
+
+Now you should have passing tests. Try it yourself by running `rails s`!
 
 ## Updating an Event
 
