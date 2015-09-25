@@ -252,6 +252,10 @@ Now our test fails because we don't have a view defined. Let's add the following
 
 Your tests should all pass now!
 
+---
+
+# Homework
+
 ## Creating an Event
 
 First, let's write a test to make sure we can create events. This involves visiting the events index, clicking a link to create an event, filling out a form, and checking if the resulting page shows the content we just submitted. Cool, right?
@@ -317,4 +321,45 @@ Now you should have passing tests. Try it yourself by running `rails s`!
 
 ## Updating an Event
 
+Here's the test to update an event. It's pretty similar to creating events, except we're working with an existing event. See if you can implement the controller and view(s) to make this pass!
+
+```
+  test 'Can update events' do
+    event_time = 20.days.from_now
+
+    january = events(:january)
+
+    visit events_path
+
+    click_link january.location
+    click_link 'Edit Event'
+
+    fill_in 'Location', with: 'New Place'
+    fill_in 'Date/Time', with: event_time
+
+    click_button 'Update Event'
+
+    assert page.has_content?('New Place')
+    assert page.has_content?(event_time)
+  end
+```
+
 ## Deleting an Event
+
+And finally, we want to test that we can delete events. See if you can make this pass! Notice that in this test we're testing `current_path` to make sure it sends the user where we want them to be.
+
+```
+  test 'Can delete events' do
+    january = events(:january)
+
+    visit events_path
+
+    click_link january.location
+    click_link 'Delete Event'
+
+    assert_equal events_path, current_path
+
+    refute page.has_content?(january.location)
+    refute page.has_content?(january.occurs_at)
+  end
+```
