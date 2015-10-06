@@ -39,7 +39,7 @@ end
 
 Next, we need to implement the `Vote` model to support this. It's a pretty simple model that allows us to link a vote to a movie. We also link the vote to an event to make it easier to calculate the winning movie for a given event (more on that later).
 
-```
+```ruby
 # app/model/vote.rb
 
 class Vote < ActiveRecord::Base
@@ -56,7 +56,7 @@ end
 
 To enable users to vote for a movie, we need to add a custom `vote` method to our `Movie` model. First, we write the test for how we want things to work. As you can see, we want people to `vote` on a Movie and provide the name of who is casting the vote.
 
-```
+```ruby
 # test/models/movie_test.rb
 
   test 'should allow voting' do
@@ -71,7 +71,7 @@ To enable users to vote for a movie, we need to add a custom `vote` method to ou
 
 Now we just need to implement this in our `Movie` model. Adding custom methods to our models like this can prove very powerful in a Rails app, as it allows us to manipulate our data in a human-friendly way.
 
-```
+```ruby
 # app/models/movie.rb
 
   def vote(person)
@@ -91,7 +91,7 @@ Now that we can vote for movies, we should also be able to calculate the winning
 
 Here's a basic ruby version of this:
 
-```
+```ruby
 winning_movie = nil
 
 event.movies.each do |movie|
@@ -109,7 +109,7 @@ Just like the `vote` method above, we're going to add a `winning_movie` method t
 
 First, let's write our test. Since we have everything set up using fixtures (an event with movies, and a movie with a winning number of votes), our test is super simple:
 
-```
+```ruby
 # test/models/event_test.rb
 
   test 'event has a winning movie' do
@@ -121,7 +121,7 @@ First, let's write our test. Since we have everything set up using fixtures (an 
 
 Now, we need to add the ActiveRecord code to tabulate the votes.
 
-```
+```ruby
 # app/models/event.rb
 
   def winning_movie
