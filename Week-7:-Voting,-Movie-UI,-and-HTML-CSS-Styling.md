@@ -14,7 +14,7 @@ We may have covered this in previous classes, but here's how we've implemented o
 
 This tests our vote fixture, makes sure the model is associated to Events and Movies via `belongs_to`, and makes sure that all required fields are present.
 
-```
+```ruby
 # test/models/vote_test.rb
 
 require 'test_helper'
