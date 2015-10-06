@@ -1,6 +1,6 @@
 This week we're going to finish up the voting code, add a UI for movies, and start styling our site with HTML/CSS.
 
-## Development Goal
+# Development Goal
 
 - Voting model implemented and tested
 - Movies displayed on the UI
@@ -8,7 +8,7 @@ This week we're going to finish up the voting code, add a UI for movies, and sta
     - Delete movies
 - Basic site styles with HTML/CSS/Bootstrap
 
-## Vote Model
+# Vote Model
 
 We may have covered this in previous classes, but here's how we've implemented our voting model. First, we start with testing the model, as per usual.
 
