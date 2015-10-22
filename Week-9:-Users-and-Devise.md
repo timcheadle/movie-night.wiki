@@ -245,8 +245,8 @@ Now we're good to go with names! Let's make one final change to our layout to ma
 `app/views/layouts/application.html.erb`
 
 ```erb
-                <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-                  <%= current_user.name %>
-                  <span class="caret"></span>
-                </a>
+<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+  <%= current_user.name %>
+  <span class="caret"></span>
+</a>
 ```
