@@ -45,10 +45,111 @@ $ rails generate devise User
 
 This not only gives us a new model, but also generates a migration to add users to the database and routes for all of the new Devise actions.
 
+Be sure to migrate your database to pick up these changes.
+
 Let's look at the new routes:
 
 ```console
 $ rake routes
 ```
 
-See all of those new user actions? Devise offers a lot.
+See all of those new user actions? Devise offers a lot. Let's dig in.
+
+# Devise Basics
+
+Devise allows us to do the following things out of the box:
+
+- Sign up with email and password
+- Log in with email and password
+- Request a password reset
+- Track the last time someone logged in
+- Limit access to controller actions to logged in users
+- Get the currently logged in user inside of controllers and views
+
+... and much more.
+
+## Signing up & Logging In
+
+You can test signup here:
+
+http://localhost:3000/users/sign_up
+
+> Note: I usually use `test@example.com` and `password`, as they're easy to remember, pass the 8 character password limit, and don't email anyone accidentally.
+
+Once you have an account, you can test login here:
+
+http://movie-night.dev/users/sign_in
+
+Pretty cool right? Now it's time to customize things.
+
+## Making users log in to do things
+
+We want users to log in before they can view events. That means we'll have to tell our `EventsController` to consult Devise first before actions are taken. Thankfully, that's a fairly easy one-line change:
+
+```ruby
+# app/controllers/events_controller.rb
+
+class EventsController < ApplicationController
+  before_action :authenticate_user!
+  
+  # ...
+end
+```
+
+We will probably want to take the same step in our `MovieController`, as we don't want guests to do anything with Movies either.
+
+```ruby
+# app/controllers/movies_controller.rb
+
+class MoviesController < ApplicationController
+  before_action :authenticate_user!
+  
+  # ...
+end
+```
+
+## Adding sign in / sign out navigation
+
+We need to give users a way to sign in and out, otherwise it's a bit hard to use the app. Let's add that to our layout, since that's something we want on every page:
+
+`app/views/layouts/application.html.erb`
+
+```erb
+  <body>
+    <!-- Static navbar -->
+    <nav class="navbar navbar-default navbar-static-top">
+      <div class="container">
+        <div class="navbar-header">
+          <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
+            <span class="sr-only">Toggle navigation</span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+            <span class="icon-bar"></span>
+          </button>
+          <a class="navbar-brand" href="#">Movie Night</a>
+        </div>
+        <div id="navbar" class="navbar-collapse collapse">
+          <ul class="nav navbar-nav navbar-right">
+            <% if user_signed_in? %>
+              <li><%= link_to "Events", events_path %></li>
+              <li class="dropdown">
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                  <%= current_user.email %>
+                  <span class="caret"></span>
+                </a>
+
+                <ul class="dropdown-menu">
+                  <li><%= link_to 'Sign out', destroy_user_session_path, method: :delete %></li>
+                </ul>
+              </li>
+            <% else %>
+              <li><%= link_to 'Sign up', new_user_registration_path %></li>
+              <li><%= link_to 'Log in', new_user_session_path %></li>
+            <% end %>
+          </ul>
+        </div><!--/.nav-collapse -->
+      </div>
+    </nav>
+
+<!-- rest of the file below --->
+```
