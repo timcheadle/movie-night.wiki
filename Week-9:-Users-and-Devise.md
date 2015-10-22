@@ -153,3 +153,100 @@ We need to give users a way to sign in and out, otherwise it's a bit hard to use
 
 <!-- rest of the file below -->
 ```
+
+# Adding custom fields to Devise
+
+We want users to show their real names when they're voting, not just their email address. However, to add a name field to Devise requires that we fiddle around a bit with how Devise actually works.
+
+First, we want to add the `name` field to our `User` model. This is a pretty simple migration:
+
+```console
+$ rails generate migration add_name_to_users name:string
+
+$ rake db:migrate
+```
+
+Next, we need to customize the sign up form. Normally this form (and all Devise forms) are hidden away in the gem, but we can copy them into our product so we can hack on them.
+
+```console
+$ rails generate devise:views
+```
+
+Now we can go make sure our sign up form looks like this:
+
+`app/views/devise/registrations/new.html.erb`
+
+```erb
+<h2>Sign up</h2>
+
+<%= form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
+  <%= devise_error_messages! %>
+
+  <div class="field">
+    <%= f.label :name %><br />
+    <%= f.name_field :name, autofocus: true %>
+  </div>
+
+  <div class="field">
+    <%= f.label :email %><br />
+    <%= f.email_field :email %>
+  </div>
+
+  <div class="field">
+    <%= f.label :password %>
+    <% if @validatable %>
+    <em>(<%= @minimum_password_length %> characters minimum)</em>
+    <% end %><br />
+    <%= f.password_field :password, autocomplete: "off" %>
+  </div>
+
+  <div class="field">
+    <%= f.label :password_confirmation %><br />
+    <%= f.password_field :password_confirmation, autocomplete: "off" %>
+  </div>
+
+  <div class="actions">
+    <%= f.submit "Sign up" %>
+  </div>
+<% end %>
+
+<%= render "devise/shared/links" %>
+```
+
+This form looks great, but will fail because `name` isn't allowed by default in the Devise controller's [strong parameters](http://api.rubyonrails.org/classes/ActionController/StrongParameters.html). Since the controller is also hidden away in the Devise gem, we need to implement our own and override it. Thankfully, Ruby classes make this pretty trivial. Create this controller yourself:
+
+```ruby
+# app/controllers/registrations_controller.rb
+
+class RegistrationsController < Devise::RegistrationsController
+  private
+
+    def sign_up_params
+      params.require(:user).permit(:name, :email, :password, :password_confirmation)
+    end
+
+    def account_update_params
+      params.require(:user).permit(:name, :email, :password, :password_confirmation, :current_password)
+    end
+end
+```
+
+Notice that we added `:name` to the list of params. Next, we need to tell Devise to use our controller instead of its own. This is done in our routes:
+
+```ruby
+# config/routes.rb
+
+# replace `devise_for :users` with this:
+devise_for :users, :controllers => { registrations: 'registrations' }
+```
+
+Now we're good to go with names! Let's make one final change to our layout to make sure we show the person's name:
+
+`app/views/layouts/application.html.erb`
+
+```erb
+                <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+                  <%= current_user.name %>
+                  <span class="caret"></span>
+                </a>
+```
