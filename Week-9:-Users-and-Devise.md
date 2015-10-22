@@ -151,5 +151,5 @@ We need to give users a way to sign in and out, otherwise it's a bit hard to use
       </div>
     </nav>
 
-<!-- rest of the file below --->
+<!-- rest of the file below -->
 ```
