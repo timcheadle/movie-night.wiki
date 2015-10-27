@@ -97,3 +97,226 @@ bob:
   email: bob@example.com
   encrypted_password: <%= Devise.bcrypt(User, 'password') %>
 ```
+
+# Adding User tracking to Votes
+
+Now that we have users, we should add user tracking to votes. Though silent votes may be preferred in the real world, this is a utopia where everything is transparent. We want to see who voted on the terrible movies.
+
+## The Integration Tests
+
+Let's add a simple integration test. We want the `Event` page to show us who voted on what. This implies that all of the user tracking is in place, setting up everything we have to build. Isn't testing great?
+
+```ruby
+# test/integration/votes_test.rb
+
+  test "Event page shows who voted on movies" do
+    find(".vote-list tr", text: @lebowski.title).click_link("Vote")
+
+    user_row = find(".vote-list tr", text: @lebowski.title)
+    assert user_row.has_content?(@user.name)
+    assert user_row.has_content?(Date.today)
+  end
+```
+
+Of course this fails becauase `Vote` doesn't actually name a `user` method attached. Let's fix that.
+
+## The Associations
+
+We need to associate `User` with `Vote`. Let's (of course) set up tests to make sure that association exists.
+
+```
+# test/models/vote_test.rb
+
+class VoteTest < ActiveSupport::TestCase
+  # ...
+
+  should belong_to(:event)
+  should belong_to(:movie)
+  should belong_to(:user)
+
+  should validate_presence_of(:event)
+  should validate_presence_of(:movie)
+  should validate_presence_of(:user)
+end
+```
+
+And here's our new `UserTest`:
+
+```ruby
+# test/models/user_test.rb
+
+require 'test_helper'
+
+class UserTest < ActiveSupport::TestCase
+  def setup
+    @user = users(:alice)
+  end
+
+  test 'has a valid fixture' do
+    assert @user.valid?
+  end
+
+  should validate_presence_of(:name)
+  should validate_presence_of(:email)
+
+  should have_many(:votes)
+end
+```
+
+Now that we have tests in place, let's actually add the migration. That is first accomplished through a simple migration.
+
+```console
+$ rails g migration add_user_ref_to_votes user:references
+```
+
+That outputs the following:
+
+```ruby
+class AddUserRefToVotes < ActiveRecord::Migration
+  def change
+    add_reference :votes, :user, index: true, foreign_key: true
+  end
+end
+```
+
+Now migrate your database and add the corresponding associations to the models:
+
+```ruby
+# app/models/vote.rb
+
+class Vote < ActiveRecord::Base
+  belongs_to :event
+  belongs_to :movie
+  belongs_to :user
+
+  validates :event, presence: true
+  validates :movie, presence: true
+  validates :user, presence: true
+end
+```
+
+```ruby
+# app/models/user.rb
+
+class User < ActiveRecord::Base
+  # Include default devise modules. Others available are:
+  # :confirmable, :lockable, :timeoutable and :omniauthable
+  devise :database_authenticatable, :registerable,
+         :recoverable, :rememberable, :trackable, :validatable
+
+  validates :name, presence: true
+
+  has_many :votes
+end
+```
+
+Lastly, we need to update our fixtures to reflect this association. Just add a user to your existing votes.
+
+```yaml
+# test/fixtures/votes.yml
+
+# Read about fixtures at http://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+alien_one:
+  event: january
+  movie: alien
+  user: alice
+
+alien_two:
+  event: january
+  movie: alien
+  user: bob
+
+tron_one:
+  event: january
+  movie: tron
+  user: alice
+```
+
+## The UI
+
+We want to show a simple table on our event page that displays vote history. Because our `@event` object already knows about all of its votes, that's super easy.
+
+`app/views/events/show.html.erb`:
+
+```erb
+<% if @event.votes.count > 0 %>
+  <hr>
+
+  <h3>Vote History</h3>
+
+  <div class="row">
+    <div class="col-md-6">
+      <table class="table vote-list">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Movie</th>
+            <th>Vote date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @event.votes.sort { |a, b| b.created_at <=> a.created_at }.each do |vote| %>
+            <tr>
+              <td><%= vote.user.name %></td>
+              <td><%= vote.movie.title %></td>
+              <td><%= vote.created_at %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>
+```
+
+## The Movie Model
+
+Remember when we added a custom `vote` method to our `Movie` model? Well now that users are involved, we have some updating to do. Votes need users attached now. The easiest solution is to just pass in a `User` when we call `Movie#vote`. Since this is custom behavior, we definitely want to test it.
+
+```ruby
+# test/models/movie_test.rb
+
+  test 'should allow voting' do
+    user = users(:alice)
+
+    vote = @movie.vote(user)
+
+    assert_equal @movie.votes.count, 3
+    assert_equal user, vote.user
+  end
+```
+
+Now let's update the `Movie` model to actually do this.
+
+```ruby
+# app/models/movie.rb
+
+class Movie < ActiveRecord::Base
+  # ...
+  
+  def vote(user)
+    Vote.create(movie: self, event: event, user: user)
+  end
+end
+```
+
+## The Controller
+
+Lastly, we need to update our Movie controller to pass in a user when votes are created.
+
+```
+# app/controllers/movies_controller.rb
+
+  def vote
+    @event = Event.find(params[:event_id])
+    @movie = Movie.find(params[:id])
+
+    @movie.vote(current_user)
+    redirect_to @event, notice: "Voted for #{@movie.title}"
+  end
+```
+
+Devise gives us a `current_user` helper to use in our controllers and views. How nice of them!
+
+Also, you may wonder why we aren't checking whether or not users are logged in. If a user isn't logged in, `current_user` returns `nil`. Well, remember how we're using `authenticate_user!` in our controller? They'll never even get to vote unless they're logged in. No need to check twice.
