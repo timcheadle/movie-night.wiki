@@ -166,6 +166,22 @@ $ rails generate migration add_name_to_users name:string
 $ rake db:migrate
 ```
 
+Now we want to make sure users have a name when they sign up. This is as simple as adding a validation to the `User` model:
+
+```ruby
+# app/models/user.rb
+
+class User < ActiveRecord::Base
+  # Include default devise modules. Others available are:
+  # :confirmable, :lockable, :timeoutable and :omniauthable
+  devise :invitable, :database_authenticatable, :registerable,
+         :recoverable, :rememberable, :trackable, :validatable
+
+  validates :name, presence: true
+end
+```
+
+
 Next, we need to customize the sign up form. Normally this form (and all Devise forms) are hidden away in the gem, but we can copy them into our product so we can hack on them.
 
 ```console
